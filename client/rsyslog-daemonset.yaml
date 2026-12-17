@@ -16,7 +16,14 @@ spec:
       # hostNetwork: true
       containers:
       - name: rsyslog
-        image: rsyslog/rsyslog:latest
+        image: rsyslog/rsyslog:2026-10
+        imagePullPolicy: IfNotPresent
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
         env:
         - name: TZ
           value: UTC
@@ -26,8 +33,12 @@ spec:
           value: "514"
         - name: RSYSLOG_PROTOCOL
           value: tcp
+        # Per-cluster name from ConfigMap kube-system/cluster-identity (see README.md)
         - name: CLUSTER_NAME
-          value: agentes_stage_dev
+          valueFrom:
+            configMapKeyRef:
+              name: cluster-identity
+              key: name
         command:
           - bash
           - /docker-entrypoint.sh
@@ -56,6 +67,10 @@ spec:
         - name: rsyslog-client-config
           mountPath: /docker-entrypoint.sh
           subPath: docker-entrypoint.sh
+        # imfile state (read positions) must survive container restarts,
+        # otherwise all logs are read and sent again from the beginning
+        - name: rsyslog-state
+          mountPath: /var/spool/rsyslog
       volumes:
       - name: docker-containers
         hostPath:
@@ -69,6 +84,10 @@ spec:
       - name: rsyslog-client-config
         configMap:
           name: rsyslog-client-config
+      - name: rsyslog-state
+        hostPath:
+          path: /var/lib/rsyslog-k8s-client
+          type: DirectoryOrCreate
       tolerations:
       - key: "node-role.kubernetes.io/master"
         operator: "Exists"

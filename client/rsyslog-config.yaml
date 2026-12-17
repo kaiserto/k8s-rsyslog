@@ -10,6 +10,14 @@ data:
         maxMessageSize="1m"
     )
 
+    # Queue/memory statistics every 5 minutes to container stdout (kubectl logs)
+    module(load="impstats"
+        interval="300"
+        format="json"
+        log.syslog="off"
+        log.file="/dev/stdout"
+    )
+
     module(load="imfile"
         mode="polling"
         pollinginterval="3"
@@ -18,13 +26,23 @@ data:
     module(load="mmkubernetes"
         tls.cacert="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
         tokenfile="/var/run/secrets/kubernetes.io/serviceaccount/token"
+        # Expire cached pod/namespace metadata, otherwise the cache grows forever
+        cacheexpireinterval="300"
+        cacheentryttl="3600"
     )
 
     template(name="all-json-template" type="string"
         string="%$!all-json:json%\n"
     )
 
-    ruleset(name="k8s-client") {
+    # Bounded in-memory queue instead of the image's 100000-entry main queue.
+    # When it is nearly full, rsyslog delays imfile (it can wait), so logs
+    # mostly stay in the files on disk. This bounds memory; it does not
+    # guarantee that no message is ever dropped.
+    ruleset(name="k8s-client"
+        queue.type="LinkedList"
+        queue.size="10000"
+    ) {
         action(type="mmjsonparse" cookie="")
 
         action(type="mmkubernetes")
@@ -48,6 +66,10 @@ data:
             target="${RSYSLOG_TARGET}"
             port="${RSYSLOG_PORT}"
             protocol="${RSYSLOG_PROTOCOL}"
+            queue.type="LinkedList"
+            queue.size="5000"
+            action.resumeRetryCount="-1"
+            action.resumeInterval="10"
         )
     }
 
