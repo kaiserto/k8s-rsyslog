@@ -11,15 +11,15 @@ Na serveru se logy ukládají do `/var/log/k8s/<cluster>/<namespace>/<aplikace>.
 
 | Soubor | Obsah |
 |---|---|
-| `client/rsyslog-config.yaml` | ConfigMap `rsyslog-client-config`: konfigurace rsyslogu (šablona), sysctl pro inotify, startovací skript |
-| `client/rsyslog-rbac.yaml` | ServiceAccounty `rsyslog-agent` (čtení podů a namespaces) a `rsyslog-restarter` (restart DaemonSetu) s jejich rolemi |
-| `client/rsyslog-daemonset.yaml` | DaemonSet `rsyslog-client` |
-| `client/rsyslog-cronjob.yaml` | CronJob `rsyslog-clients-restart`: týdenní restart DaemonSetu, ve výchozím stavu pozastavený (`suspend: true`) |
-| `client/rsyslog-daemonset-minimal.yaml` | Minimální varianta DaemonSetu pro testování, nepoužívá se |
-| `server/rsyslog.d/90-k8s-receiver.conf` | Konfigurace přijímacího rsyslog serveru `k8s-hq` |
-| `server/logrotate.d/k8s-receiver` | Rotace logů na serveru `k8s-hq` |
+| `rsyslog-config.yaml` | ConfigMap `rsyslog-client-config`: konfigurace rsyslogu (šablona), sysctl pro inotify, startovací skript |
+| `rsyslog-rbac.yaml` | ServiceAccounty `rsyslog-agent` (čtení podů a namespaces) a `rsyslog-restarter` (restart DaemonSetu) s jejich rolemi |
+| `rsyslog-daemonset.yaml` | DaemonSet `rsyslog-client` |
+| `rsyslog-cronjob.yaml` | CronJob `rsyslog-clients-restart`: týdenní restart DaemonSetu, ve výchozím stavu pozastavený (`suspend: true`) |
+| `rsyslog-daemonset-minimal.yaml` | Minimální varianta DaemonSetu pro testování, nepoužívá se |
+| `../server/rsyslog.d/90-k8s-receiver.conf` | Konfigurace přijímacího rsyslog serveru `k8s-hq` |
+| `../server/logrotate.d/k8s-receiver` | Rotace logů na serveru `k8s-hq` |
 
-Objekty v `client/` patří do namespace `kube-system`.
+Manifesty v tomto adresáři patří do namespace `kube-system`.
 
 ## Clustery
 
@@ -55,19 +55,19 @@ Bez této ConfigMapy pody rsyslogu nenastartují (`CreateContainerConfigError`).
 
 ## Nasazení
 
-Z kořene repa:
+Z adresáře `client/`:
 
 ```bash
-kubectl apply -f client/rsyslog-config.yaml -n kube-system
-kubectl apply -f client/rsyslog-rbac.yaml -n kube-system
-kubectl apply -f client/rsyslog-daemonset.yaml -n kube-system
-kubectl apply -f client/rsyslog-cronjob.yaml -n kube-system
+kubectl apply -f rsyslog-config.yaml -n kube-system
+kubectl apply -f rsyslog-rbac.yaml -n kube-system
+kubectl apply -f rsyslog-daemonset.yaml -n kube-system
+kubectl apply -f rsyslog-cronjob.yaml -n kube-system
 ```
 
 Před nasazením je dobré se podívat, co se v clusteru změní:
 
 ```bash
-kubectl diff -f client/rsyslog-config.yaml -f client/rsyslog-daemonset.yaml -n kube-system
+kubectl diff -f rsyslog-config.yaml -f rsyslog-daemonset.yaml -n kube-system
 ```
 
 Změna samotné ConfigMapy pody nerestartuje. Pokud se mění jen konfigurace, je potřeba
@@ -112,10 +112,10 @@ kubectl -n kube-system logs daemonset/rsyslog-client --tail=50
 ## Odinstalace
 
 ```bash
-kubectl delete -f client/rsyslog-cronjob.yaml -n kube-system
-kubectl delete -f client/rsyslog-daemonset.yaml -n kube-system
-kubectl delete -f client/rsyslog-rbac.yaml -n kube-system
-kubectl delete -f client/rsyslog-config.yaml -n kube-system
+kubectl delete -f rsyslog-cronjob.yaml -n kube-system
+kubectl delete -f rsyslog-daemonset.yaml -n kube-system
+kubectl delete -f rsyslog-rbac.yaml -n kube-system
+kubectl delete -f rsyslog-config.yaml -n kube-system
 ```
 
 ConfigMapa `cluster-identity` se tím nemaže; může ji používat i něco jiného.

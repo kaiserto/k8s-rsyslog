@@ -12,9 +12,9 @@ Kubernetes log shipping with rsyslog:
   `mmkubernetes` and forwards JSON over TCP to the central server.
 - `server/` – config for the receiving rsyslog host (`rsyslog.d/`, `logrotate.d/`). Not deployed
   to Kubernetes.
-- `README.md` – user documentation (in Czech). Keep it in sync with any change to `client/`.
+- `client/README.md` – user documentation (in Czech). Keep it in sync with any change to `client/`.
 
-There is no build, no CI and no tests. Deployment is manual `kubectl apply` (see README.md).
+There is no build, no CI and no tests. Deployment is manual `kubectl apply` from `client/` (see `client/README.md`).
 
 ## Rules for this repo
 
@@ -35,7 +35,7 @@ There is no build, no CI and no tests. Deployment is manual `kubectl apply` (see
   from `2026-10`, `02-noise-drop.conf`. Our config is `/etc/rsyslog.d/90-k8s-client.conf`,
   rendered from the template by `envsubst` in the entrypoint script, so `${VAR}` in the template
   are environment variables of the container.
-- Comments inside manifests and rsyslog config are in English; README.md is in Czech.
+- Comments inside manifests and rsyslog config are in English; `client/README.md` is in Czech.
 
 ## Validating changes
 
